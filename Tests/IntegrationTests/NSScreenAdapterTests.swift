@@ -46,3 +46,21 @@ struct NSScreenAdapterTests {
         #expect(found?.id == primary.id)
     }
 }
+
+@Suite("NSScreenAdapter Dock reserve")
+struct NSScreenAdapterDockReserveTests {
+
+    @Test func dockReserveIsOnTheScreenThatHoldsTheDock() throws {
+        guard let dock = DockWindowLocator.frame() else { return }
+        let dockCenter = CGPoint(x: dock.midX, y: dock.midY)
+
+        for screen in NSScreenAdapter().allScreens() {
+            let reservesDockSpace = screen.visibleFrame.minX > screen.frame.minX
+                || screen.visibleFrame.maxX < screen.frame.maxX
+                || screen.visibleFrame.maxY < screen.frame.maxY
+            if reservesDockSpace {
+                #expect(screen.frame.contains(dockCenter))
+            }
+        }
+    }
+}
