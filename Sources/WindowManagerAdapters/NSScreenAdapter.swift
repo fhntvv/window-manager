@@ -74,7 +74,7 @@ public final class NSScreenAdapter: ScreenInfoPort, @unchecked Sendable {
 
         let primaryHeight = screenData.first?.frame.height ?? 0
 
-        return screenData.enumerated().map { index, data in
+        let reported = screenData.enumerated().map { index, data in
             let frameAX = convertToAX(rect: data.frame, primaryHeight: primaryHeight)
             let visibleFrameAX = convertToAX(rect: data.visibleFrame, primaryHeight: primaryHeight)
             return ScreenInfo(
@@ -84,6 +84,8 @@ public final class NSScreenAdapter: ScreenInfoPort, @unchecked Sendable {
                 isPrimary: index == 0
             )
         }
+
+        return DockReservePolicy.correct(reported, dockWindowFrame: DockWindowLocator.frame())
     }
 
     private func convertToAX(rect: NSRect, primaryHeight: CGFloat) -> CGRect {
