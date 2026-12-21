@@ -41,7 +41,6 @@ jobs:
             -A
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security add-trusted-cert -p codeSign -k "$KEYCHAIN" "$RUNNER_TEMP/cert.crt"
           rm "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/cert.crt"
           security find-identity -v -p codesigning
 
