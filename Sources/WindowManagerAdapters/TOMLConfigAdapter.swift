@@ -53,6 +53,7 @@ public final class TOMLConfigAdapter: ConfigPort, Sendable {
             HotkeyBinding(modifiers: [.control, .option, .command], keyCode: 0x7C, action: .nextDisplay),
             HotkeyBinding(modifiers: [.control, .option, .command], keyCode: 0x7B, action: .prevDisplay),
             HotkeyBinding(modifiers: [.control, .option], keyCode: 0x2C, action: .showHints),
+            HotkeyBinding(modifiers: [.control, .option], keyCode: 0x0F, action: .retile),
         ]
         return Config(bindings: bindings, general: GeneralConfig())
     }
@@ -60,7 +61,8 @@ public final class TOMLConfigAdapter: ConfigPort, Sendable {
     private func convertConfig(_ raw: RawConfig) -> Config {
         let general = GeneralConfig(
             padding: raw.general?.padding ?? 0,
-            animationDuration: raw.general?.animationDuration ?? 0
+            animationDuration: raw.general?.animationDuration ?? 0,
+            highlightRetiled: raw.general?.highlightRetiled ?? false
         )
 
         let bindings = (raw.bindings ?? []).compactMap { rawBinding -> HotkeyBinding? in
@@ -118,10 +120,12 @@ private struct RawConfig: Decodable {
 private struct RawGeneral: Decodable {
     let padding: CGFloat?
     let animationDuration: Double?
+    let highlightRetiled: Bool?
 
     enum CodingKeys: String, CodingKey {
         case padding
         case animationDuration = "animation_duration"
+        case highlightRetiled = "highlight_retiled"
     }
 }
 

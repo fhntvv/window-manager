@@ -45,10 +45,15 @@ All default bindings use **Control + Option** together with another key:
 | Control + Option + C | Center |
 | Control + Option + Command + ← / → | Move to previous / next display |
 | Control + Option + / | Show the hotkey overlay |
+| Control + Option + R | Retile the focused display |
+
+Retile rearranges every window on the display that holds the focused window: a lone window fills the display; otherwise the focused window takes the left half and all other windows pile on the right half. Minimized, fullscreen and other-desktop windows are left alone.
 
 ## Configuration
 
 Bindings and layout settings live in `~/.config/windowmanager/config.toml`. Edit that file to change keys or actions, then restart WindowManager to apply the changes.
+
+Set `highlight_retiled = true` under `[general]` to briefly outline the slots after a retile.
 
 ## Start at login
 

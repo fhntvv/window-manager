@@ -34,4 +34,20 @@ struct AXWindowAdapterTests {
         let info = adapter.getWindowInfo(unknownRef)
         #expect(info == nil)
     }
+
+    @Test(.enabled(if: isAccessibilityTrusted))
+    func visibleWindowsIncludeTheFocusedWindow() {
+        guard let focused = adapter.getFocusedWindow() else {
+            return
+        }
+        let visible = adapter.getVisibleWindows()
+        #expect(visible.contains { $0.ref == focused.ref })
+    }
+
+    @Test(.enabled(if: isAccessibilityTrusted))
+    func visibleWindowsKeepTheirRefsAcrossCalls() {
+        let first = adapter.getVisibleWindows().map(\.ref)
+        let second = adapter.getVisibleWindows().map(\.ref)
+        #expect(Set(first) == Set(second))
+    }
 }

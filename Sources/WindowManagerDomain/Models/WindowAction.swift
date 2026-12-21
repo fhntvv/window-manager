@@ -13,4 +13,5 @@ public enum WindowAction: String, CaseIterable, Equatable, Sendable {
     case nextDisplay
     case prevDisplay
     case showHints
+    case retile
 }

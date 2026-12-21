@@ -6,6 +6,8 @@ public final class AXWindowAdapter: WindowAccessPort, @unchecked Sendable {
     private let lock = NSLock()
     private var windowElements: [Int: AXUIElement] = [:]
     private var nextID: Int = 1
+    private var lastUse: [Int: Int] = [:]
+    private var useCounter: Int = 0
     private let screenInfo: any ScreenInfoPort & Sendable
 
     public init(screenInfo: any ScreenInfoPort & Sendable) {
@@ -86,6 +88,56 @@ public final class AXWindowAdapter: WindowAccessPort, @unchecked Sendable {
             log(.windowUnreadable(failure, callerTrusted: AXIsProcessTrusted()))
             return nil
         }
+    }
+
+    public func getVisibleWindows() -> [WindowInfo] {
+        var unclaimed = Array(OnScreenWindowList.normalWindows().enumerated())
+        var pids: [pid_t] = []
+        for entry in unclaimed where !pids.contains(entry.element.pid) {
+            pids.append(entry.element.pid)
+        }
+
+        var found: [(order: Int, info: WindowInfo)] = []
+        for pid in pids {
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.5)
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+                  let elements = value as? [AXUIElement]
+            else { continue }
+
+            for element in elements {
+                var subrole: CFTypeRef?
+                guard AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole) == .success,
+                      subrole as? String == kAXStandardWindowSubrole as String,
+                      !getBoolAttribute(element, kAXMinimizedAttribute as String),
+                      case let .success(probe) = buildWindowInfo(from: element, existingID: 0)
+                else { continue }
+
+                let frame = CGRect(origin: probe.position, size: probe.size)
+                guard let match = unclaimed.firstIndex(where: {
+                    $0.element.pid == pid && Self.isSameFrame($0.element.bounds, frame)
+                }) else { continue }
+                let order = unclaimed.remove(at: match).offset
+
+                let info = WindowInfo(
+                    ref: WindowManagerDomain.WindowRef(id: storeElement(element)),
+                    position: probe.position,
+                    size: probe.size,
+                    screenID: probe.screenID,
+                    isFullscreen: probe.isFullscreen
+                )
+                found.append((order, info))
+            }
+        }
+
+        Log.windowOps.notice("getVisibleWindows: \(found.count) windows across \(pids.count) apps")
+        return found.sorted { $0.order < $1.order }.map(\.info)
+    }
+
+    private static func isSameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1
+            && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
     }
 
     public func setWindowFrame(_ window: WindowManagerDomain.WindowRef, position: CGPoint, size: CGSize) -> Bool {
@@ -233,12 +285,19 @@ public final class AXWindowAdapter: WindowAccessPort, @unchecked Sendable {
     private func storeElement(_ element: AXUIElement) -> Int {
         lock.lock()
         defer { lock.unlock() }
+        useCounter += 1
+        if let known = windowElements.first(where: { CFEqual($0.value, element) }) {
+            lastUse[known.key] = useCounter
+            return known.key
+        }
         let id = nextID
         nextID += 1
         windowElements[id] = element
-        if windowElements.count > 64 {
-            let threshold = id - 8
-            windowElements = windowElements.filter { $0.key > threshold }
+        lastUse[id] = useCounter
+        if windowElements.count > 256 {
+            let keep = Set(lastUse.sorted { $0.value > $1.value }.prefix(128).map(\.key))
+            windowElements = windowElements.filter { keep.contains($0.key) }
+            lastUse = lastUse.filter { keep.contains($0.key) }
         }
         return id
     }

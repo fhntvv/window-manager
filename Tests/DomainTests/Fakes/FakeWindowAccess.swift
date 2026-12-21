@@ -3,12 +3,17 @@ import Foundation
 
 final class FakeWindowAccess: WindowAccessPort, @unchecked Sendable {
     var focusedWindow: WindowInfo?
+    var visibleWindows: [WindowInfo] = []
     var windowInfoByRef: [WindowRef: WindowInfo] = [:]
     var setFrameCalls: [(window: WindowRef, position: CGPoint, size: CGSize)] = []
     var setFrameReturnValue: Bool = true
 
     func getFocusedWindow() -> WindowInfo? {
         focusedWindow
+    }
+
+    func getVisibleWindows() -> [WindowInfo] {
+        visibleWindows
     }
 
     func setWindowFrame(_ window: WindowRef, position: CGPoint, size: CGSize) -> Bool {
