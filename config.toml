@@ -71,3 +71,8 @@ action = "prevDisplay"
 modifiers = "ctrl+option"
 key = "/"
 action = "showHints"
+
+[[bindings]]
+modifiers = "ctrl+option"
+key = "r"
+action = "retile"

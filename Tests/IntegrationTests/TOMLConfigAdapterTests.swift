@@ -20,7 +20,7 @@ struct TOMLConfigAdapterTests {
         let config = try adapter.loadConfig()
 
         #expect(!config.bindings.isEmpty)
-        #expect(config.bindings.count == 14)
+        #expect(config.bindings.count == 15)
 
         let leftHalf = config.bindings.first { $0.action == .leftHalf }
         #expect(leftHalf != nil)
@@ -31,7 +31,7 @@ struct TOMLConfigAdapterTests {
     @Test func missingFileReturnsDefaults() throws {
         let adapter = TOMLConfigAdapter(configPath: "/nonexistent/path/config.toml")
         let config = try adapter.loadConfig()
-        #expect(config.bindings.count == 14)
+        #expect(config.bindings.count == 15)
     }
 
     @Test func configGeneralSettings() throws {
@@ -49,5 +49,29 @@ struct TOMLConfigAdapterTests {
         let nextDisplay = config.bindings.first { $0.action == .nextDisplay }
         #expect(nextDisplay != nil)
         #expect(nextDisplay?.modifiers == [.control, .option, .command])
+    }
+
+    @Test func retileBindingIsInTheRepoConfigAndTheDefaults() throws {
+        let fromFile = try TOMLConfigAdapter(configPath: repoConfigPath()).loadConfig()
+        let expected = HotkeyBinding(modifiers: [.control, .option], keyCode: 0x0F, action: .retile)
+
+        #expect(fromFile.bindings.contains(expected))
+        #expect(TOMLConfigAdapter.defaultConfig.bindings.contains(expected))
+    }
+
+    @Test func highlightRetiledIsOffUnlessConfigured() throws {
+        let config = try TOMLConfigAdapter(configPath: repoConfigPath()).loadConfig()
+
+        #expect(config.general.highlightRetiled == false)
+    }
+
+    @Test func highlightRetiledIsReadFromGeneralSection() throws {
+        let path = NSTemporaryDirectory() + "windowmanager-highlight-\(UUID().uuidString).toml"
+        try "[general]\nhighlight_retiled = true\n".write(toFile: path, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(atPath: path) }
+
+        let config = try TOMLConfigAdapter(configPath: path).loadConfig()
+
+        #expect(config.general.highlightRetiled == true)
     }
 }

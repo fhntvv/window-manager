@@ -3,10 +3,12 @@ import Foundation
 public struct GeneralConfig: Equatable, Sendable {
     public let padding: CGFloat
     public let animationDuration: Double
+    public let highlightRetiled: Bool
 
-    public init(padding: CGFloat = 0, animationDuration: Double = 0) {
+    public init(padding: CGFloat = 0, animationDuration: Double = 0, highlightRetiled: Bool = false) {
         self.padding = padding
         self.animationDuration = animationDuration
+        self.highlightRetiled = highlightRetiled
     }
 }
 

@@ -83,7 +83,7 @@ public struct TilingEngine: Sendable {
                 size: currentWindow.size
             )
 
-        case .nextDisplay, .prevDisplay, .showHints:
+        case .nextDisplay, .prevDisplay, .showHints, .retile:
             return CGRect(origin: vf.origin, size: vf.size)
         }
     }

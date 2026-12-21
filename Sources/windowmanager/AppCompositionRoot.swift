@@ -77,7 +77,8 @@ final class AppCompositionRoot {
         let service = WindowOperationService(
             windowAccess: windowAccess,
             screenInfo: screenInfo,
-            padding: config.general.padding
+            padding: config.general.padding,
+            highlight: config.general.highlightRetiled ? WindowHighlightOverlay() : nil
         )
         let tap = CGEventTapAdapter()
 
